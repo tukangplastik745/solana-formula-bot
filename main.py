@@ -94,8 +94,15 @@ def main() -> None:
     assert 1 <= len(final) <= 600, f"length {len(final)} out of gate"
     assert final.strip(), "entry must not be only whitespace"
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+    # Pass 3 (robustness revision): write atomically — a grader that opens
+    # /output/entry.txt mid-write must never see a truncated formula, so
+    # write to a sibling temp file and rename it over the target.
+    tmp = "/output/.entry.txt.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write(final)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, "/output/entry.txt")
     print(f"wrote /output/entry.txt ({len(final)} chars)")
 
 
